@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - ROS Virtual Lab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/stylesheets/styleAuthPage.css">
+    <script src="/javascripts/landingPageAnimation.js"></script>
+    <link rel="stylesheet" href="/stylesheets/profilePagestyle.css">
+    <style>
+        .post-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.2rem;
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s, border-color 0.2s;
+            position: relative;
+        }
+        .post-card:hover {
+            border-color: rgba(198, 255, 51, 0.4);
+        }
+        .post-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.6rem;
+        }
+        .post-date {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        .post-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .action-btn {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: rgba(255,255,255,0.7);
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-family: 'Space Mono', monospace;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .action-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+        .action-btn.delete:hover { background: rgba(255, 59, 48, 0.2); border-color: #ff4d4d; color: #ff4d4d; }
+
+        .post-content {
+            font-size: 0.95rem;
+            color: #e0e0e0;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        
+        /* Inline Edit Form Styling */
+        .edit-form textarea {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--accent-lime);
+            color: white;
+            padding: 0.8rem;
+            border-radius: 8px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.95rem;
+            min-height: 80px;
+            margin-bottom: 0.5rem;
+            resize: vertical;
+        }
+        .edit-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-bottom: 1rem; }
+        .edit-actions button {
+            padding: 0.4rem 1rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        .save-btn { background: var(--accent-lime); color: #000; }
+        .cancel-btn { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); }
+
+        /* Reaction Bar imported from community */
+        .reaction-bar { display: flex; align-items: center; gap: 0.6rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+        .react-btn {
+            display: flex; align-items: center; gap: 0.45rem; padding: 0.45rem 1rem;
+            border-radius: 50px; border: 1px solid rgba(255,255,255,0.1); background: transparent;
+            color: rgba(255,255,255,0.5); font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem;
+            font-weight: 500; cursor: pointer; transition: all 0.25s ease;
+        }
+        .react-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .react-btn:hover { border-color: rgba(255,255,255,0.2); color: #fff; background: rgba(255,255,255,0.05); }
+        .react-btn.liked { border-color: rgba(198, 255, 51, 0.5); color: var(--accent-lime); background: rgba(198, 255, 51, 0.07); }
+        .react-btn.disliked { border-color: rgba(255, 77, 77, 0.5); color: #ff4d4d; background: rgba(255, 77, 77, 0.07); }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="nodeNetwork"></canvas>
+
+    <a href="/" class="back-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Home
+    </a>
+
+    <div class="auth-wrapper" style="padding-top: 4rem;">
+        <div class="auth-panel" style="max-width: 550px;">
+
+            <div class="auth-header">
+                <h2>My Account</h2>
+                <p>Manage your profile and settings</p>
+            </div>
+
+            <% if (typeof success !== 'undefined' && success.length > 0) { %>
+                <div class="flash-success" style="margin-bottom: 1.5rem; padding: 12px 20px; border-radius: 8px; font-family: 'Space Mono', monospace; font-size: 0.9rem; text-align: center;">
+                    <span><%= success[0] %></span>
+                </div>
+            <% } %>
+
+            <% if (typeof error !== 'undefined' && error.length > 0) { %>
+                <div class="flash-error" style="margin-bottom: 1.5rem; padding: 12px 20px; border-radius: 8px; font-family: 'Space Mono', monospace; font-size: 0.9rem; text-align: center;">
+                    <span><%= error[0] %></span>
+                </div>
+            <% } %>
+
+            <img src="/users/account/profile-picture/<%= user._id %>" alt="Profile Picture" class="profile-picture">
+            
+            <div class="user-info">
+                <h3><%= user.firstname %> <%= user.lastname %></h3>
+                <p><%= user.email %></p>
+            </div>
+
+            <div class="divider"><span>Settings</span></div>
+
+            <h4 class="section-title">Change Profile Picture</h4>
+            <form action="/users/account/update-picture" method="POST" enctype="multipart/form-data">
+                <label class="custom-file-upload">
+                    <input type="file" name="profilePicture" accept="image/*" required onchange="this.parentElement.querySelector('span').innerText = 'Selected: ' + this.files[0].name">
+                    <span><svg style="width:20px;height:20px;vertical-align:middle;margin-right:8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>Upload New Image...</span>
+                </label>
+                <button type="submit" class="btn-submit" style="margin-bottom: 1rem;">Update Picture</button>
+            </form>
+
+            <% if (user.profilePicture && user.profilePicture.data) { %>
+                <form action="/users/account/remove-picture" method="POST" style="margin-bottom: 2rem;">
+                    <button type="submit" class="btn-submit" style="background: rgba(255, 59, 48, 0.12); color: #ff4d4d; border: 1px solid rgba(255, 59, 48, 0.4);">
+                        Remove Picture
+                    </button>
+                </form>
+            <% } %>
+
+            <div class="divider" style="margin-top: 2rem;"><span>My Posts</span></div>
+            
+            <% if (posts && posts.length > 0) { %>
+                <div class="my-posts-container">
+                    <% posts.forEach(post => { 
+                        const postIdStr = post._id.toString();
+                        const dateStr = new Date(post.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric', month: 'short', year: 'numeric',
+                            hour: '2-digit', minute: '2-digit'
+                        });
+                        
+                        // Populate logic checks for like/dislike buttons
+                        const likeCount = post.likes.length;
+                        const dislikeCount = post.dislikes.length;
+                        const userLiked = user && post.likes.some(u => u._id.equals(user._id));
+                        const userDisliked = user && post.dislikes.some(u => u._id.equals(user._id));
+                    %>
+                        <div class="post-card" id="post-card-<%= postIdStr %>">
+                            
+                            <div class="post-header-row">
+                                <div class="post-date"><%= dateStr %></div>
+                                <div class="post-actions">
+                                    <button class="action-btn" onclick="toggleEditMode('<%= postIdStr %>')">Edit</button>
+                                    <button class="action-btn delete" onclick="deletePost('<%= postIdStr %>')">Delete</button>
+                                </div>
+                            </div>
+                            
+                            <!-- Display Mode -->
+                            <div class="post-content" id="display-content-<%= postIdStr %>"><%= post.content %></div>
+                            
+                            <!-- Edit Mode (Hidden) -->
+                            <div class="edit-form" id="edit-form-<%= postIdStr %>" style="display: none;">
+                                <textarea id="edit-textarea-<%= postIdStr %>" maxlength="2000"><%= post.content %></textarea>
+                                <div class="edit-actions">
+                                    <button class="cancel-btn" onclick="toggleEditMode('<%= postIdStr %>')">Cancel</button>
+                                    <button class="save-btn" onclick="saveEdit('<%= postIdStr %>')">Save</button>
+                                </div>
+                            </div>
+
+                            <!-- Reaction bar -->
+                            <div class="reaction-bar" id="reaction-bar-<%= postIdStr %>">
+                                <button type="button" class="react-btn like-btn <%= userLiked ? 'liked' : '' %>" onclick="handleReaction('<%= postIdStr %>', 'like')">
+                                    <svg viewBox="0 0 24 24" fill="<%= userLiked ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"></path>
+                                        <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+                                    </svg>
+                                    <span class="like-count"><%= likeCount %></span>
+                                </button>
+                                <button type="button" class="react-btn dislike-btn <%= userDisliked ? 'disliked' : '' %>" onclick="handleReaction('<%= postIdStr %>', 'dislike')">
+                                    <svg viewBox="0 0 24 24" fill="<%= userDisliked ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"></path>
+                                        <path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path>
+                                    </svg>
+                                    <span class="dislike-count"><%= dislikeCount %></span>
+                                </button>
+                            </div>
+                            
+                        </div>
+                    <% }) %>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 2rem 0; color: rgba(255, 255, 255, 0.4); font-size: 0.9rem;">
+                    <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem; opacity: 0.5;">📝</span>
+                    You haven't published any posts yet.
+                </div>
+            <% } %>
+
+            <div class="divider" style="margin-top: 2rem;"><span>Account Actions</span></div>
+            <a href="/users/logout" class="btn-submit" style="display: block; text-align: center; background: rgba(255, 59, 48, 0.15); color: #ff4d4d; text-decoration: none; border: 1px solid rgba(255, 59, 48, 0.5);">Log Out</a>
+
+        </div>
+    </div>
+
+    <!-- JS Handling for Profiles Posts -->
+    <script>
+        // ── Delete Post ──
+        async function deletePost(postId) {
+            if (!confirm("Are you sure you want to delete this post? This action cannot be undone.")) return;
+            
+            try {
+                const response = await fetch(`/community/${postId}/delete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const card = document.getElementById(`post-card-${postId}`);
+                    card.style.opacity = '0';
+                    setTimeout(() => card.remove(), 300);
+                } else {
+                    alert(data.error || 'Failed to delete post.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('An error occurred while deleting.');
+            }
+        }
+
+        // ── Toggle Edit Form ──
+        function toggleEditMode(postId) {
+            const displayEl = document.getElementById(`display-content-${postId}`);
+            const formEl = document.getElementById(`edit-form-${postId}`);
+            
+            if (formEl.style.display === 'none') {
+                displayEl.style.display = 'none';
+                formEl.style.display = 'block';
+            } else {
+                displayEl.style.display = 'block';
+                formEl.style.display = 'none';
+            }
+        }
+
+        // ── Save Edited Post ──
+        async function saveEdit(postId) {
+            const textarea = document.getElementById(`edit-textarea-${postId}`);
+            const newContent = textarea.value.trim();
+            
+            if (!newContent) return alert("Post content cannot be empty.");
+
+            try {
+                const response = await fetch(`/community/${postId}/edit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content: newContent })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById(`display-content-${postId}`).textContent = data.newContent;
+                    textarea.value = data.newContent;
+                    toggleEditMode(postId); // Close edit view
+                } else {
+                    alert(data.error || 'Failed to edit post.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('An error occurred while saving.');
+            }
+        }
+
+        // ── Handle AJAX Like/Dislike (reused from Community Page) ──
+        async function handleReaction(postId, action) {
+            try {
+                const response = await fetch(`/community/${postId}/${action}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const reactionBar = document.getElementById(`reaction-bar-${postId}`);
+                    const likeBtn = reactionBar.querySelector('.like-btn');
+                    const dislikeBtn = reactionBar.querySelector('.dislike-btn');
+                    
+                    likeBtn.querySelector('.like-count').textContent = data.likeCount;
+                    dislikeBtn.querySelector('.dislike-count').textContent = data.dislikeCount;
+                    
+                    likeBtn.classList.toggle('liked', data.userLiked);
+                    likeBtn.querySelector('svg').setAttribute('fill', data.userLiked ? 'currentColor' : 'none');
+                    
+                    dislikeBtn.classList.toggle('disliked', data.userDisliked);
+                    dislikeBtn.querySelector('svg').setAttribute('fill', data.userDisliked ? 'currentColor' : 'none');
+                }
+            } catch (error) {
+                console.error('Error updating reaction:', error);
+            }
+        }
+    </script>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function() {
+                const submitBtn = this.querySelector('button[type="submit"], input[type="submit"]');
+                if (submitBtn) {
+                    // A slight delay ensures the form payload is captured by the browser before the button is disabled
+                    setTimeout(() => {
+                        submitBtn.disabled = true;
+                        submitBtn.style.pointerEvents = 'none';
+                        submitBtn.style.opacity = '0.6';
+                        
+                        // Optionally update text to indicate loading
+                        if (submitBtn.tagName === 'BUTTON') {
+                            submitBtn.innerText = 'Processing...';
+                        }
+                    }, 10);
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>

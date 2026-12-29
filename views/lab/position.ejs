@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Position - Virtual Lab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/stylesheets/style.css">
+</head>
+<body>
+    <canvas id="nodeNetwork"></canvas>
+
+    <nav>
+        <a href="/" class="logo">ROS<span>/</span>LAB</a>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/lab" style="color: var(--accent-lime);">Virtual Hardware</a>
+            <a href="#">Documentation</a>
+            <a href="/community">Community Forum</a>
+        </div>
+        <a href="/users/account" class="btn-outline">My Account</a>
+    </nav>
+
+    <section class="reveal-container" style="padding-top: 150px; padding-bottom: 4rem;">
+        
+        <div class="reveal-item visible" style="margin-bottom: 3rem;">
+            <div class="badge">Odometry Stream</div>
+            <h1 style="font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 700; color: var(--text-white); line-height: 1.1; margin: 1rem 0;">
+                Live Robot<br>Telemetry.
+            </h1>
+            <p style="max-width: 600px;">Connection Status: <span id="status" style="color: var(--accent-lime); font-weight: bold;">Connecting...</span></p>
+            <br>
+            <a href="/lab" class="btn-outline" style="text-decoration: none;">&larr; Back to Dashboard</a>
+        </div>
+
+        <div class="reveal-item visible">
+            <div class="main-glass-panel" style="max-width: 800px; padding: 2rem;">
+                <div class="terminal" style="margin: 0;">
+                    <div class="terminal-line">[INFO] Subscribing to /odom...</div>
+                    <div class="terminal-line" style="color: var(--accent-lime);">--- LIVE POSE DATA ---</div>
+                    <div class="terminal-line">Position X : <span id="position-x" class="info">0.00</span></div>
+                    <div class="terminal-line">Position Y : <span id="position-y" class="info">0.00</span></div>
+                    <div class="terminal-line">Orientation Z: <span id="orientation-z" class="info">0.00</span></div>
+                    <br>
+                    <div class="terminal-line success typewriter">user@ros-lab:~$ Listening for incoming messages...</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ROSLibJS Dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/eventemitter2@6.4.9/lib/eventemitter2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/roslib@1/build/roslib.min.js"></script>
+    <script src="/javascripts/landingPageAnimation.js"></script>
+
+    <script>
+        let ros;
+
+        // 1. Initialize ROS Connection
+        ros = new ROSLIB.Ros({
+            url: 'wss://i-007e8f1da2540bc9c.robotigniteacademy.com/aaaa4130-1d7f-46cb-9609-2815e08454f9/rosbridge/'
+        });
+
+        ros.on('connection', function () {
+            document.getElementById('status').innerText = 'Connected';
+            console.log('Connected to rosbridge server.');
+            setupTopics();
+        });
+
+        ros.on('error', function (error) {
+            document.getElementById('status').innerText = 'Error';
+            document.getElementById('status').style.color = '#ef4444';
+            console.error('Error connecting to rosbridge server:', error);
+        });
+
+        ros.on('close', function () {
+            document.getElementById('status').innerText = 'Closed';
+            document.getElementById('status').style.color = '#6b7280';
+            console.log('Connection to rosbridge server closed.');
+        });
+
+        // 2. Setup Topics (Fires only after connection is successful)
+        function setupTopics() {
+            const odomTopic = new ROSLIB.Topic({
+                ros: ros,
+                name: '/odom',
+                messageType: 'nav_msgs/Odometry'
+            });
+
+            odomTopic.subscribe(function (message) {
+                document.getElementById('position-x').textContent = message.pose.pose.position.x.toFixed(2);
+                document.getElementById('position-y').textContent = message.pose.pose.position.y.toFixed(2);
+                document.getElementById('orientation-z').textContent = message.pose.pose.orientation.z.toFixed(2);
+            });
+        }
+    </script>
+</body>
+</html>

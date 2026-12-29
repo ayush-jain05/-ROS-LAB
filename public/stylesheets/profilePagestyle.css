@@ -1,0 +1,56 @@
+
+        .profile-picture {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--accent-lime);
+            margin: 0 auto 1.5rem auto;
+            display: block;
+            box-shadow: 0 0 20px rgba(198, 255, 51, 0.2);
+        }
+        .user-info {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .user-info h3 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+        .user-info p {
+            color: var(--text-muted);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.95rem;
+        }
+        .section-title {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: var(--accent-lime);
+            border-bottom: 1px solid var(--input-border);
+            padding-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        .custom-file-upload {
+            border: 1px dashed var(--input-border);
+            display: inline-block;
+            padding: 1.5rem 1rem;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            border-radius: 12px;
+            transition: all 0.3s;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            background: var(--input-bg);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.9rem;
+        }
+        .custom-file-upload:hover {
+            border-color: var(--accent-lime);
+            color: var(--text-white);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        input[type="file"] {
+            display: none;
+        }

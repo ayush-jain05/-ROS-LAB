@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teleop, Telemetry & Vision - Virtual Lab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Space+Mono&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/stylesheets/style.css">
+</head>
+
+<body>
+    <canvas id="nodeNetwork"></canvas>
+
+    <nav>
+        <a href="/" class="logo">ROS<span>/</span>LAB</a>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/lab" style="color: var(--accent-lime);">Virtual Hardware</a>
+            <a href="#">Documentation</a>
+            <a href="/community">Community Forum</a>
+        </div>
+        <a href="/users/account" class="btn-outline">My Account</a>
+    </nav>
+
+    <section class="reveal-container" style="padding-top: 130px; padding-bottom: 4rem;">
+
+        <div class="reveal-item visible" style="margin-bottom: 2rem;">
+            <div class="badge">Exclusive Teleoperation Session</div>
+            <h1
+                style="font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 700; color: var(--text-white); line-height: 1.1; margin: 1rem 0;">
+                Manual<br>Control.
+            </h1>
+
+            <!-- Status & Session Timer Bar -->
+            <div
+                style="display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin: 1.25rem 0; font-family: 'Space Mono', monospace;">
+                <div>
+                    ROS Status: <span id="status"
+                        style="color: var(--accent-lime); font-weight: bold;">Connecting...</span>
+                </div>
+                <div
+                    style="padding: 0.4rem 0.8rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px;">
+                    Remaining Quota: <span id="session-timer"
+                        style="color: var(--accent-lime); font-weight: bold;">--:--</span>
+                </div>
+            </div>
+
+            <!-- Replace the existing <button id="voluntary-exit-btn"> with: -->
+            <button id="voluntary-exit-btn" class="btn-outline"
+                style="background: transparent; color: var(--text-white); cursor: pointer; font-family: 'Space Grotesk', sans-serif; font-size: 1rem;">
+                &larr; Save Remaining Time &amp; Exit Control
+            </button>
+        </div>
+
+        <div class="reveal-item visible">
+            <div class="main-glass-panel"
+                style="max-width: 1100px; display: flex; flex-wrap: wrap; gap: 2rem; padding: 2rem;">
+
+                <!-- Camera Feed (Left) -->
+                <div
+                    style="flex: 2; min-width: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <div class="terminal-line"
+                        style="color: var(--accent-lime); width: 100%; text-align: left; margin-bottom: 10px;">--- LIVE
+                        CAMERA FEED ---</div>
+                    <img id="camera-feed" alt="Awaiting camera feed..."
+                        style="width: 100%; max-width: 640px; background-color: #000; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; aspect-ratio: 4/3; object-fit: contain;">
+                </div>
+
+                <!-- Controls & Telemetry (Right) -->
+                <div style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 2rem;">
+
+                    <!-- Telemetry Terminal -->
+                    <div class="terminal" style="margin: 0; width: 100%;">
+                        <div class="terminal-line">[INFO] Exclusive hardware lock acquired</div>
+                        <div class="terminal-line" style="color: var(--accent-lime);">--- LIVE POSE DATA ---</div>
+                        <div class="terminal-line">Position X : <span id="position-x" class="info">0.00</span></div>
+                        <div class="terminal-line">Position Y : <span id="position-y" class="info">0.00</span></div>
+                        <br>
+                        <div class="terminal-line success typewriter">user@ros-lab:~$ Ready...</div>
+                    </div>
+
+                    <!-- Joystick -->
+                    <div
+                        style="display: flex; justify-content: center; align-items: center; background: rgba(255, 255, 255, 0.03); border-radius: 8px; padding: 2rem; border: 1px solid rgba(255,255,255,0.1);">
+                        <div id="joystick" style="width: 150px; height: 150px; position: relative;"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/eventemitter2@6.4.9/lib/eventemitter2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/roslib@1/build/roslib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.9.0/nipplejs.min.js"></script>
+    <script src="/javascripts/landingPageAnimation.js"></script>
+
+    <script>
+        let ros;
+        let cmdVelTopic;
+        let joystick;
+        let remainingSeconds = Number('<%= typeof remainingTime !== "undefined" ? remainingTime : 0 %>') || 0;
+        let isSessionActive = true;
+
+        // Format seconds into MM:SS
+        function formatTime(totalSeconds) {
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // Safely stop the robot before disconnecting or logging out
+        function stopRobotSafety() {
+            if (cmdVelTopic) {
+                const stopTwist = new ROSLIB.Message({
+                    linear: { x: 0, y: 0, z: 0 },
+                    angular: { x: 0, y: 0, z: 0 }
+                });
+                cmdVelTopic.publish(stopTwist);
+            }
+        }
+
+        // Handle Timer Expiration -> Stop Robot & Auto-Logout
+        function handleSessionExpired() {
+            if (!isSessionActive) return;
+            isSessionActive = false;
+            stopRobotSafety();
+            alert('Your 1-hour joystick control timer has expired. You will now be logged out, and your quota will reset in 4 hours.');
+            window.location.href = '/lab/expire-logout';
+        }
+
+        // 1-Second UI Countdown Timer
+        const timerEl = document.getElementById('session-timer');
+        timerEl.textContent = formatTime(remainingSeconds);
+
+        const countdownInterval = setInterval(() => {
+            if (!isSessionActive) return;
+            remainingSeconds = Math.max(0, remainingSeconds - 1);
+            timerEl.textContent = formatTime(remainingSeconds);
+
+            if (remainingSeconds <= 60) {
+                timerEl.style.color = '#ef4444'; // Turn red in final minute
+            }
+
+            if (remainingSeconds <= 0) {
+                clearInterval(countdownInterval);
+                handleSessionExpired();
+            }
+        }, 1000);
+
+        // 5-Second Server Heartbeat Synchronization
+        const heartbeatInterval = setInterval(async () => {
+            if (!isSessionActive) return;
+            try {
+                const res = await fetch('/lab/heartbeat', { method: 'POST' });
+                const data = await res.json();
+
+                if (data.status === 'expired' || data.remainingTime <= 0) {
+                    clearInterval(heartbeatInterval);
+                    handleSessionExpired();
+                } else if (data.status === 'lock_lost' || data.status === 'unauthorized') {
+                    isSessionActive = false;
+                    stopRobotSafety();
+                    window.location.href = '/lab?error=in_use';
+                } else if (typeof data.remainingTime === 'number') {
+                    remainingSeconds = data.remainingTime;
+                }
+            } catch (err) {
+                console.error('Heartbeat sync failed:', err);
+            }
+        }, 5000);
+
+        // Voluntary Exit Button: Deducts time spent and releases lock
+        document.getElementById('voluntary-exit-btn').addEventListener('click', async () => {
+            isSessionActive = false;
+            clearInterval(countdownInterval);
+            clearInterval(heartbeatInterval);
+            stopRobotSafety();
+
+            try {
+                await fetch('/lab/release', { method: 'POST' });
+            } catch (e) {
+                console.error(e);
+            }
+            window.location.href = '/lab';
+        });
+
+        // Browser Tab Close / Refresh Handler: Deducts time & releases lock via sendBeacon
+        window.addEventListener('pagehide', () => {
+            if (isSessionActive) {
+                stopRobotSafety();
+                navigator.sendBeacon('/lab/release');
+            }
+        });
+
+        // Initialize ROS Connection
+        ros = new ROSLIB.Ros({
+            url: 'wss://i-007e8f1da2540bc9c.robotigniteacademy.com/aaaa4130-1d7f-46cb-9609-2815e08454f9/rosbridge/'
+        });
+
+        ros.on('connection', function () {
+            document.getElementById('status').innerText = 'Connected';
+            setupTopics();
+        });
+
+        ros.on('error', function (error) {
+            document.getElementById('status').innerText = 'Error';
+            document.getElementById('status').style.color = '#ef4444';
+        });
+
+        ros.on('close', function () {
+            document.getElementById('status').innerText = 'Closed';
+            document.getElementById('status').style.color = '#6b7280';
+        });
+
+        function setupTopics() {
+            cmdVelTopic = new ROSLIB.Topic({
+                ros: ros,
+                name: '/cmd_vel',
+                messageType: 'geometry_msgs/Twist'
+            });
+
+            const imageTopic = new ROSLIB.Topic({
+                ros: ros,
+                name: '/camera/image_raw/compressed',
+                messageType: 'sensor_msgs/CompressedImage'
+            });
+
+            imageTopic.subscribe(function (message) {
+                document.getElementById('camera-feed').src = "data:image/jpeg;base64," + message.data;
+            });
+
+            const odomTopic = new ROSLIB.Topic({
+                ros: ros,
+                name: '/odom',
+                messageType: 'nav_msgs/Odometry'
+            });
+
+            odomTopic.subscribe(function (message) {
+                document.getElementById('position-x').textContent = message.pose.pose.position.x.toFixed(2);
+                document.getElementById('position-y').textContent = message.pose.pose.position.y.toFixed(2);
+            });
+
+            setupJoystick();
+        }
+
+        function setupJoystick() {
+            const options = {
+                zone: document.getElementById('joystick'),
+                mode: 'static',
+                position: { left: '50%', top: '50%' },
+                color: '#a3e635',
+                size: 150
+            };
+
+            joystick = nipplejs.create(options);
+
+            joystick.on('move', function (evt, data) {
+                if (!isSessionActive) return;
+                const maxSpeed = 1.0; // m/s
+                const maxTurn = 1.0; // rad/s
+
+                const linear = Math.sin(data.angle.radian) * maxSpeed * data.distance / 75;
+                const angular = -Math.cos(data.angle.radian) * maxTurn * data.distance / 75;
+
+                const twist = new ROSLIB.Message({
+                    linear: { x: linear, y: 0, z: 0 },
+                    angular: { x: 0, y: 0, z: angular }
+                });
+
+                cmdVelTopic.publish(twist);
+            });
+
+            joystick.on('end', function () {
+                stopRobotSafety();
+            });
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,21 @@
+const mongoose = require('mongoose');
+
+const otpSchema = mongoose.Schema({
+    email: {
+        type: String,
+        required: [true, "Email is required"]
+    },
+
+    otpHash: {
+        type: String,
+        required: [true, "OTP is required."]
+    },
+
+    createdAt: {
+        type: Date,
+        default: Date.now,
+        expires: 300
+    }
+});
+
+module.exports = mongoose.model("otp", otpSchema);

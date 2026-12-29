@@ -1,0 +1,109 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual IoT Lab - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/stylesheets/style.css">
+</head>
+<body>
+    <canvas id="nodeNetwork"></canvas>
+
+    <nav>
+        <a href="/" class="logo">ROS<span>/</span>LAB</a>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/lab" style="color: var(--accent-lime);">Virtual Hardware</a>
+            <a href="#">Documentation</a>
+            <a href="/community">Community Forum</a>
+        </div>
+        <a href="/users/account" class="btn-outline">My Account</a>
+    </nav>
+
+    <section class="reveal-container" style="padding-top: 150px; padding-bottom: 4rem;">
+        
+        <div class="reveal-item visible" style="margin-bottom: 2.5rem;">
+            <div class="badge">Virtual Hardware Environment</div>
+            <h1 style="font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 700; color: var(--text-white); line-height: 1.1; margin: 1rem 0;">
+                Select a<br>Module.
+            </h1>
+            <p style="max-width: 600px;">Monitor real-time telemetry or take manual control over the virtual Limo robot using the web-based ROS interface.</p>
+
+            <% if (error === 'unauthorized') { %>
+                <div style="margin-top: 1.5rem; padding: 1rem 1.25rem; border: 1px solid #ef4444; background: rgba(239, 68, 68, 0.1); border-radius: 8px; color: #fca5a5; font-family: 'Space Mono', monospace; max-width: 650px;">
+                    [ACCESS DENIED] Your account is not authorized for joystick teleoperation. You may still view live robot position telemetry.
+                </div>
+            <% } else if (error === 'in_use') { %>
+                <div style="margin-top: 1.5rem; padding: 1rem 1.25rem; border: 1px solid #f59e0b; background: rgba(245, 158, 11, 0.1); border-radius: 8px; color: #fde68a; font-family: 'Space Mono', monospace; max-width: 650px;">
+                    [OPERATIONAL LOCK] Joystick control is occupied by another user currently. Only one operator is permitted at a time.
+                </div>
+            <% } else if (error === 'quota_exhausted') { %>
+                <div style="margin-top: 1.5rem; padding: 1rem 1.25rem; border: 1px solid #ef4444; background: rgba(239, 68, 68, 0.1); border-radius: 8px; color: #fca5a5; font-family: 'Space Mono', monospace; max-width: 650px;">
+                    [QUOTA EXHAUSTED] Your 1-hour teleoperation allowance is depleted. Your quota will reset 4 hours after cycle completion.
+                </div>
+            <% } %>
+        </div>
+
+        <div class="advantages-grid">
+            <!-- Module 1: Position Viewer (Open to all users) -->
+            <div class="adv-card reveal-item visible">
+                <div class="icon-box">01</div>
+                <div class="badge" style="margin-bottom: 0.75rem;">Open Access</div>
+                <h3>View Limo Position</h3>
+                <p>Monitor real-time odometry and pose coordinates published directly from the robot to your browser.</p>
+                <br>
+                <a href="/lab/position" class="btn-primary" style="text-decoration: none; display: inline-block;">Launch Viewer</a>
+            </div>
+            
+            <!-- Module 2: Joystick Control (Restricted & Mutex-Locked) -->
+            <div class="adv-card reveal-item visible">
+                <div class="icon-box">02</div>
+                <% if (!user.isAuthorizedForLab) { %>
+                    <div class="badge" style="margin-bottom: 0.75rem; border-color: #ef4444; color: #ef4444;">Restricted Access</div>
+                <% } else if (isLockedByOther) { %>
+                    <div class="badge" style="margin-bottom: 0.75rem; border-color: #f59e0b; color: #f59e0b;">Occupied by another user currently</div>
+                <% } else if (user.remainingLabTime <= 0) { %>
+                    <div class="badge" style="margin-bottom: 0.75rem; border-color: #ef4444; color: #ef4444;">Cooldown Active</div>
+                <% } else { %>
+                    <div class="badge" style="margin-bottom: 0.75rem;">Authorized &bull; Available</div>
+                <% } %>
+
+                <h3>Operate Limo Robot</h3>
+                <p>Take exclusive manual control of the robot via /cmd_vel with live camera and odometry feedback.</p>
+
+                <!-- Quota & Reset Info Box -->
+                <div style="margin-top: 1rem; padding: 0.75rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; font-family: 'Space Mono', monospace; font-size: 0.85rem;">
+                    <div>Remaining Quota: <span id="dash-quota" style="color: var(--accent-lime); font-weight: bold;"><%= Math.floor(user.remainingLabTime / 60) %>m <%= user.remainingLabTime % 60 %>s</span> / 60m</div>
+                    <% if (user.labQuotaResetAt) { %>
+                        <div style="margin-top: 4px; color: #9ca3af;">4h Reset At: <span id="reset-time" data-reset="<%= new Date(user.labQuotaResetAt).toISOString() %>"></span></div>
+                    <% } %>
+                </div>
+                <br>
+
+                <% if (user.isAuthorizedForLab && !isLockedByOther && user.remainingLabTime > 0) { %>
+                    <a href="/lab/joystick" class="btn-primary" style="text-decoration: none; display: inline-block;">Launch Controller</a>
+                <% } else { %>
+                    <button disabled class="btn-outline" style="opacity: 0.5; cursor: not-allowed;">Controller Locked</button>
+                <% } %>
+            </div>
+        </div>
+
+    </section>
+
+    <script src="/javascripts/landingPageAnimation.js"></script>
+    <script>
+        const resetEl = document.getElementById('reset-time');
+        if (resetEl && resetEl.dataset.reset) {
+            const resetDate = new Date(resetEl.dataset.reset);
+            resetEl.textContent = resetDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Remove ?error=... from the address bar after displaying once
+        if (window.location.search.includes('error=')) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    </script>
+</body>
+</html>

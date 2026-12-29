@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROS Virtual Lab — Web-Based Cloud Robotics & Teleoperation</title>
+
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Access and teleoperate ROS mobile robots directly from your browser. ROS Virtual Lab features real-time WebSocket teleoperation, odometry telemetry streaming, and simulation testing without local Linux or ROS installations.">
+    <meta name="keywords" content="ROS, Robot Operating System, Cloud Robotics, Web Teleoperation, ROSBridge, roslibjs, Virtual Robotics Lab, Agilex Limo, Odometry Telemetry, Gazebo Simulation">
+    <meta name="author" content="ROS Virtual Lab">
+    <meta name="robots" content="index, follow">
+
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="ROS Virtual Lab — Web-Based Cloud Robotics & Teleoperation">
+    <meta property="og:description" content="Control virtual and physical ROS mobile robots from any browser using low-latency WebSockets. Zero local installation required.">
+    <meta property="og:site_name" content="ROS Virtual Lab">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ROS Virtual Lab — Web-Based Cloud Robotics">
+    <meta name="twitter:description" content="Real-time browser-based robot control and telemetry streaming over ROSBridge WebSockets.">
+
+    <!-- Structured Data (JSON-LD) for Search Engines (FAQ & SoftwareApp) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "SoftwareApplication",
+          "name": "ROS Virtual Lab",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Web Browser",
+          "description": "Cloud-based teleoperation and simulation laboratory for Robot Operating System (ROS) mobile robots."
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Do I need ROS or Linux installed on my computer to use this lab?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. All ROS core nodes, simulation environments, and robot drivers execute entirely on the remote host infrastructure. You only need a standard web browser on Windows, macOS, or Linux."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How is hardware access coordinated among multiple concurrent users?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The platform employs an exclusive single-operator lock with session leases and an automated watchdog timer. When an active operator disconnects or their time quota elapses, control is automatically released back to the pool."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which robot platforms and kinematic configurations are supported?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The platform currently supports the Agilex Limo multi-modal mobile robot in both Gazebo simulations and physical hardware testbeds, including differential drive, Ackermann steering, and Mecanum omnidirectional configurations."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which ROS topics and message types are bridged to the browser?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Standard mobile robotics topics are bridged via ROSBridge WebSockets, primarily geometry_msgs/Twist on /cmd_vel for linear and angular velocities and nav_msgs/Odometry on /odom for real-time Cartesian pose and coordinates."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Space+Mono&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../stylesheets/style.css">
+
+</head>
+
+<body>
+
+    <!-- Animated ROS Node Background -->
+    <canvas id="nodeNetwork"></canvas>
+
+    <nav>
+        <a href="/" class="logo">ROS<span>/</span>LAB</a>
+        <div class="nav-links">
+            <a href="/" style="color: var(--accent-lime);">Home</a>
+            <a href="/lab">Virtual Hardware</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#faq">FAQ</a>
+            <a href="/community">Community Forum</a>
+        </div>
+        <% if (!isLoggedin) { %>
+            <a href="/users/Register" class="btn-outline">Login / Signup</a>
+        <% } else { %>
+            <a href="/users/account" class="btn-outline">My Account</a>
+        <% } %>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="hero reveal-container">
+        <div class="hero-text reveal-item visible">
+            <div class="badge">rosbridge_websocket connected</div>
+            <h1>Autonomy for<br>Your Browser.</h1>
+            <p>Access, simulate, and control fully-built ROS robots directly from your web interface. Seamlessly
+                connecting local hardware to global accessibility.</p>
+            <a href="/lab" class="btn-primary">Initialize Virtual Lab</a>
+        </div>
+
+        <div class="hero-visual reveal-item delay-1 visible">
+            <div class="main-glass-panel">
+                <div class="terminal">
+                    <div class="terminal-line">[INFO] Starting websocket server...</div>
+                    <div class="terminal-line">[INFO] <span class="info">rosbridge_websocket</span> started on port 9090
+                    </div>
+                    <div class="terminal-line">[INFO] Checking roslibjs payload...</div>
+                    <div class="terminal-line success typewriter">user@ros-lab:~$ rostopic echo /cmd_vel</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ADVANTAGES SECTION -->
+    <section id="advantages" class="reveal-container">
+        <div class="reveal-item">
+            <div class="badge">System Diagnostics</div>
+            <h2>Why Virtual Lab?</h2>
+            <p style="max-width: 600px;">Bridging the gap between expensive robotic hardware and eager developers
+                through a seamless, cloud-enabled roslibjs interface.</p>
+        </div>
+
+        <div class="advantages-grid">
+            <div class="adv-card reveal-item delay-1">
+                <div class="icon-box">01</div>
+                <h3>Hardware-Free Prototyping</h3>
+                <p>Test and deploy ROS algorithms without requiring physical robots. The virtual lab mimics physical
+                    parameters perfectly, saving massive hardware costs.</p>
+            </div>
+            <div class="adv-card reveal-item delay-2">
+                <div class="icon-box">02</div>
+                <h3>Zero-Risk Environment</h3>
+                <p>Run complex navigation stacks and autonomy scripts in a sandbox. Crash a virtual robot a thousand
+                    times to perfect the code for the real one.</p>
+            </div>
+            <div class="adv-card reveal-item delay-3">
+                <div class="icon-box">03</div>
+                <h3>24/7 Global Community</h3>
+                <p>Interact with other developers, share teleop access, and collaborate on shared ROS topics globally
+                    through our integrated community forum.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS SECTION -->
+    <section id="how-it-works" class="reveal-container" style="text-align: center;">
+        <div class="reveal-item">
+            <div class="badge">Architecture & Pipeline</div>
+            <h2>How It <span style="color: var(--text-white);">Works</span></h2>
+            <p style="max-width: 650px; margin: 0 auto;">From browser inputs to physical robot actuation in three synchronized stages.</p>
+        </div>
+
+        <div class="advantages-grid" style="text-align: left;">
+            <div class="adv-card reveal-item delay-1">
+                <div class="icon-box">01</div>
+                <h3>1. Operator Lease & Lock</h3>
+                <p>Authenticate and acquire an exclusive teleoperation lock over the robot. An automated watchdog daemon tracks heartbeats and manages session timeouts to ensure fair multi-user access.</p>
+                <div class="step-badge">JWT Auth • 5s Watchdog • Concurrency Control</div>
+            </div>
+
+            <div class="adv-card reveal-item delay-2">
+                <div class="icon-box">02</div>
+                <h3>2. Full-Duplex ROSBridge Tunnel</h3>
+                <p>The client browser connects via <code>roslibjs</code> directly to our backend <b>ROSBridge WebSocket</b> server (port 9090), serializing telemetry and control packets with sub-50ms latency.</p>
+                <div class="step-badge">JSON-over-WS • Port 9090 • Topic Multiplexing</div>
+            </div>
+
+            <div class="adv-card reveal-item delay-3">
+                <div class="icon-box">03</div>
+                <h3>3. Actuation & Live Telemetry</h3>
+                <p>Virtual joystick gestures publish <code>geometry_msgs/Twist</code> packets to <code>/cmd_vel</code> while subscribing to <code>nav_msgs/Odometry</code> on <code>/odom</code> for real-time Cartesian pose feedback.</p>
+                <div class="step-badge">/cmd_vel Publish • /odom Subscribe • Real-time Pose</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ SECTION -->
+    <section id="faq" class="faq-section reveal-container" style="text-align: center;">
+        <div class="reveal-item">
+            <div class="badge">Knowledge Base</div>
+            <h2>Frequently Asked <span style="color: var(--text-white);">Questions</span></h2>
+            <p style="max-width: 650px; margin: 0 auto;">Key details regarding hardware accessibility, simulation environments, and ROS integration.</p>
+        </div>
+
+        <div class="faq-grid reveal-item delay-1">
+            <div class="faq-item">
+                <div class="faq-question">Do I need ROS or Linux installed on my local machine to use this lab?</div>
+                <div class="faq-answer">No. All ROS core nodes, simulation environments, and robot drivers execute entirely on the remote host infrastructure. You only need a standard web browser (Chrome, Firefox, Safari, Edge) on any operating system (Windows, macOS, or Linux).</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">How is hardware access coordinated among multiple concurrent users?</div>
+                <div class="faq-answer">The platform employs an exclusive single-operator lock pattern with session leases and a 5-second watchdog timer. When an active operator disconnects or their time quota elapses, control is automatically released back to the queue for the next user.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">Which robot platforms and kinematic configurations are supported?</div>
+                <div class="faq-answer">The platform currently supports the Agilex Limo multi-modal mobile robot in both Gazebo simulations and physical hardware testbeds, including differential drive, Ackermann steering, and Mecanum omnidirectional wheel kinematics.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">Which ROS topics and message types are bridged to the browser?</div>
+                <div class="faq-answer">Standard mobile robotics topics are bridged via ROSBridge WebSockets, primarily <code>/cmd_vel</code> (using <code>geometry_msgs/Twist</code> for linear and angular velocities) and <code>/odom</code> (using <code>nav_msgs/Odometry</code> for real-time Cartesian position and orientation).</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">Can I discuss findings and collaborate with other developers?</div>
+                <div class="faq-answer">Yes. The platform includes an integrated Community Forum where robotics developers can share telemetry logs, ask questions, and collaborate on shared ROS topics.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer style="border-top: 1px solid var(--glass-border); padding: 2.5rem 5%; text-align: center; color: var(--text-muted); font-size: 0.85rem; font-family: 'Space Mono', monospace; background: rgba(0,0,0,0.8); position: relative; z-index: 10;">
+        <p style="margin: 0;">&copy; <%= new Date().getFullYear() %> ROS Virtual Lab. All rights reserved. &bull; <a href="/lab" style="color: var(--accent-lime); text-decoration: none;">Virtual Hardware</a> &bull; <a href="/community" style="color: var(--accent-lime); text-decoration: none;">Community Forum</a></p>
+    </footer>
+
+    <script src="../javascripts/landingPageAnimation.js"></script>
+</body>
+
+</html>

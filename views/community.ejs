@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Forum — ROS Virtual Lab</title>
+    <meta name="description" content="Join the ROS Virtual Lab community. Share insights, ask questions, and collaborate with robotics developers worldwide.">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/stylesheets/styleAuthPage.css">
+    <style>
+        /* ── Override body centering & layout from styleAuthPage ── */
+        body {
+            margin: 0;
+            display: block;
+            align-items: unset;
+            justify-content: unset;
+            min-height: 100vh;
+            padding-top: 80px; /* nav height clearance */
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 1rem 2rem;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            font-family: 'Space Mono', monospace;
+            text-decoration: none;
+            color: var(--text-white);
+        }
+        .logo span { color: var(--accent-lime); }
+        .btn-outline {
+            padding: 0.45rem 1.2rem;
+            border: 1px solid var(--accent-violet);
+            border-radius: 50px;
+            color: var(--text-white);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+        .btn-outline:hover {
+            background: var(--accent-violet);
+            box-shadow: 0 0 15px var(--accent-violet);
+        }
+
+        /* ── PAGE LAYOUT ── */
+        .community-layout {
+            max-width: 860px;
+            margin: 2.5rem auto;
+            padding: 0 1.5rem 4rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ── PAGE HEADER ── */
+        .page-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        .page-badge {
+            display: inline-block;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--accent-lime);
+            border: 1px solid rgba(198, 255, 51, 0.3);
+            padding: 0.3rem 0.9rem;
+            border-radius: 50px;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+        }
+        .page-header h1 {
+            font-size: 2.6rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 0.5rem;
+        }
+        .page-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* ── FLASH MESSAGES ── */
+        .flash-container {
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── CREATE POST PANEL ── */
+        .create-post-panel {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+            padding: 1.8rem 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4), inset 0 0 30px rgba(125, 57, 235, 0.04);
+            animation: slideUp 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+        .create-post-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.2rem;
+        }
+        .create-post-header .avatar-sm {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--accent-lime);
+        }
+        .create-post-header span {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .create-post-header strong {
+            color: var(--text-white);
+            font-weight: 600;
+        }
+        .post-textarea {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 14px;
+            padding: 1rem 1.2rem;
+            color: var(--text-white);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.95rem;
+            resize: vertical;
+            min-height: 110px;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            margin-bottom: 1rem;
+        }
+        .post-textarea::placeholder { color: var(--text-muted); }
+        .post-textarea:focus {
+            border-color: var(--accent-lime);
+            box-shadow: 0 0 15px rgba(198, 255, 51, 0.12);
+            background: rgba(255,255,255,0.06);
+        }
+        .create-post-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .char-counter {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            transition: color 0.3s;
+        }
+        .char-counter.warn { color: #f5a623; }
+        .char-counter.danger { color: #ff4d4d; }
+        .btn-post {
+            padding: 0.65rem 1.8rem;
+            background: var(--accent-lime);
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(198, 255, 51, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-post:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(198, 255, 51, 0.4);
+        }
+
+        /* ── GUEST CTA ── */
+        .guest-cta {
+            background: var(--glass-bg);
+            border: 1px dashed rgba(198, 255, 51, 0.25);
+            border-radius: 16px;
+            padding: 1.5rem 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .guest-cta a {
+            color: var(--accent-lime);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .guest-cta a:hover { text-decoration: underline; }
+
+        /* ── FEED HEADER ── */
+        .feed-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.2rem;
+        }
+        .feed-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-family: 'Space Mono', monospace;
+            letter-spacing: 1px;
+        }
+        .post-count {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            padding: 0.2rem 0.7rem;
+            border-radius: 50px;
+        }
+
+        /* ── POST CARD ── */
+        .post-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            backdrop-filter: blur(15px);
+            padding: 1.6rem 1.8rem;
+            margin-bottom: 1.2rem;
+            transition: border-color 0.3s, transform 0.2s, box-shadow 0.3s;
+            animation: slideUp 0.5s cubic-bezier(0.165, 0.84, 0.44, 1) both;
+        }
+        .post-card:hover {
+            border-color: rgba(255,255,255,0.16);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+        }
+
+        /* ── POST AUTHOR ROW ── */
+        .post-author {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .author-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(198, 255, 51, 0.4);
+            flex-shrink: 0;
+        }
+        .author-meta { flex: 1; }
+        .author-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-white);
+        }
+        .post-date {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 0.15rem;
+        }
+
+        /* ── POST CONTENT ── */
+        .post-content {
+            font-size: 0.97rem;
+            line-height: 1.7;
+            color: rgba(255,255,255,0.88);
+            margin-bottom: 1.2rem;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        /* ── REACTION BAR ── */
+        .reaction-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--glass-border);
+        }
+        .react-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.45rem 1rem;
+            border-radius: 50px;
+            border: 1px solid var(--glass-border);
+            background: transparent;
+            color: var(--text-muted);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .react-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+        .react-btn:hover {
+            border-color: rgba(255,255,255,0.2);
+            color: var(--text-white);
+            background: rgba(255,255,255,0.05);
+        }
+        /* Active / voted states */
+        .react-btn.liked {
+            border-color: rgba(198, 255, 51, 0.5);
+            color: var(--accent-lime);
+            background: rgba(198, 255, 51, 0.07);
+        }
+        .react-btn.disliked {
+            border-color: rgba(255, 77, 77, 0.5);
+            color: #ff4d4d;
+            background: rgba(255, 77, 77, 0.07);
+        }
+        .react-btn.guest-disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* ── VOTER LIST ── */
+        .voter-stacks {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-left: auto;
+        }
+        .voter-stack {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            cursor: pointer;
+            padding: 0.2rem 0;
+        }
+        .stacked-avatars {
+            display: flex;
+        }
+        .stacked-avatars img {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #000;
+            margin-left: -6px;
+        }
+        .stacked-avatars img:first-child { margin-left: 0; }
+        .voter-overflow {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            margin-left: 4px;
+        }
+        .voter-list-panel {
+            display: none;
+            background: rgba(0,0,0,0.85);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 1rem 1.2rem;
+            margin-top: 0.8rem;
+            backdrop-filter: blur(20px);
+        }
+        .voter-list-panel.open { display: block; }
+        .voter-list-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+        .voter-list-title span {
+            font-weight: 700;
+        }
+        .voter-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .voter-row:last-child { border-bottom: none; }
+        .voter-row img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .voter-row-name {
+            font-size: 0.88rem;
+            color: var(--text-white);
+            font-weight: 500;
+        }
+
+        /* ── EMPTY STATE ── */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+        .empty-state .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+            opacity: 0.4;
+        }
+        .empty-state h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.4rem;
+            color: rgba(255,255,255,0.5);
+        }
+        .empty-state p { font-size: 0.88rem; }
+
+        /* ── STAGGER ANIMATION ── */
+        .post-card:nth-child(1)  { animation-delay: 0.05s; }
+        .post-card:nth-child(2)  { animation-delay: 0.10s; }
+        .post-card:nth-child(3)  { animation-delay: 0.15s; }
+        .post-card:nth-child(4)  { animation-delay: 0.20s; }
+        .post-card:nth-child(5)  { animation-delay: 0.25s; }
+        .post-card:nth-child(6)  { animation-delay: 0.30s; }
+        .post-card:nth-child(n+7){ animation-delay: 0.35s; }
+    </style>
+</head>
+
+<body>
+
+    <!-- Animated ROS Node Background -->
+    <canvas id="nodeNetwork"></canvas>
+    <script src="/javascripts/landingPageAnimation.js"></script>
+
+    <!-- NAV -->
+    <nav>
+        <a href="/" class="logo">ROS<span>/</span>LAB</a>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/lab">Virtual Hardware</a>
+            <a href="#">Documentation</a>
+            <a href="/community" style="color: var(--accent-lime);">Community Forum</a>
+        </div>
+        <% if (!user) { %>
+            <a href="/users/Register" class="btn-outline">Login / Signup</a>
+        <% } else { %>
+            <a href="/users/account" class="btn-outline">My Account</a>
+        <% } %>
+    </nav>
+
+    <div class="community-layout">
+
+        <!-- PAGE HEADER -->
+        <div class="page-header">
+            <div class="page-badge">community_forum.init()</div>
+            <h1>Community Forum</h1>
+            <p>Share insights, ask questions, and collaborate with ROS developers worldwide.</p>
+        </div>
+
+        <!-- FLASH MESSAGES -->
+        <div class="flash-container">
+            <% if (typeof success !== 'undefined' && success.length > 0) { %>
+                <div class="flash-success" style="border-radius: 12px; padding: 12px 20px; margin-bottom: 0.5rem; font-size: 0.88rem; font-family: 'Space Mono', monospace;">
+                    <span>✓ &nbsp;<%= success[0] %></span>
+                </div>
+            <% } %>
+            <% if (typeof error !== 'undefined' && error.length > 0) { %>
+                <div class="flash-error" style="border-radius: 12px; padding: 12px 20px; margin-bottom: 0.5rem; font-size: 0.88rem;">
+                    <span>✕ &nbsp;<%= error[0] %></span>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- CREATE POST (logged in users) -->
+        <% if (user) { %>
+        <div class="create-post-panel">
+            <div class="create-post-header">
+                <img
+                    src="/users/account/profile-picture/<%= user._id %>"
+                    alt="Your avatar"
+                    class="avatar-sm"
+                >
+                <div>
+                    <strong><%= user.firstname %> <%= user.lastname %></strong>
+                    <br>
+                    <span>What's on your mind?</span>
+                </div>
+            </div>
+            <form action="/community/create" method="POST" id="createPostForm">
+                <textarea
+                    class="post-textarea"
+                    name="content"
+                    id="postContent"
+                    placeholder="Share a ROS tip, ask a question, or start a discussion..."
+                    maxlength="2000"
+                    required
+                ></textarea>
+                <div class="create-post-footer">
+                    <span class="char-counter" id="charCounter">0 / 2000</span>
+                    <button type="submit" class="btn-post">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                        Publish Post
+                    </button>
+                </div>
+            </form>
+        </div>
+        <% } else { %>
+
+        <!-- GUEST CTA -->
+        <div class="guest-cta">
+            <svg style="width:22px;height:22px;vertical-align:middle;margin-right:8px;opacity:0.5;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <a href="/users/Login">Log in</a> or <a href="/users/Register">register</a> to create posts and vote.
+        </div>
+
+        <% } %>
+
+        <!-- FEED -->
+        <div class="feed-header">
+            <h2>// LATEST POSTS</h2>
+            <span class="post-count"><%= posts.length %> post<%= posts.length !== 1 ? 's' : '' %></span>
+        </div>
+
+        <% if (posts.length === 0) { %>
+        <div class="empty-state">
+            <span class="empty-icon">📡</span>
+            <h3>No posts yet</h3>
+            <p>Be the first to start a discussion in the community.</p>
+        </div>
+
+        <% } else { %>
+            <% posts.forEach(function(post) {
+                const authorId = post.author ? post.author._id : null;
+                const authorName = post.author
+                    ? post.author.firstname + ' ' + post.author.lastname
+                    : 'Deleted User';
+
+                const likeCount    = post.likes.length;
+                const dislikeCount = post.dislikes.length;
+
+                const userLiked    = user && post.likes.some(id => id.equals(user._id));
+                const userDisliked = user && post.dislikes.some(id => id.equals(user._id));
+
+                const dateStr = new Date(post.createdAt).toLocaleDateString('en-IN', {
+                    day: 'numeric', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            %>
+            <div class="post-card">
+
+                <!-- Author row -->
+                <div class="post-author">
+                    <% if (authorId) { %>
+                        <img
+                            src="/users/account/profile-picture/<%= authorId %>"
+                            alt="<%= authorName %>"
+                            class="author-avatar"
+                        >
+                    <% } else { %>
+                        <div class="author-avatar" style="background: rgba(125,57,235,0.2); display:flex; align-items:center; justify-content:center; font-size:1.1rem;">👤</div>
+                    <% } %>
+                    <div class="author-meta">
+                        <div class="author-name"><%= authorName %></div>
+                        <div class="post-date"><%= dateStr %></div>
+                    </div>
+                </div>
+
+                <!-- Content -->
+                <div class="post-content"><%= post.content %></div>
+
+                <!-- Reaction bar -->
+                <% const postIdStr = post._id.toString(); %>
+                <div class="reaction-bar" id="reaction-bar-<%= postIdStr %>">
+                    <% if (user) { %>
+                        <!-- Like Button (No Form) -->
+                        <button type="button" class="react-btn like-btn <%= userLiked ? 'liked' : '' %>" onclick="handleReaction('<%= postIdStr %>', 'like')">
+                            <svg viewBox="0 0 24 24" fill="<%= userLiked ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"></path>
+                                <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+                            </svg>
+                            <span class="like-count"><%= likeCount %></span>
+                        </button>
+                        
+                        <!-- Dislike Button (No Form) -->
+                        <button type="button" class="react-btn dislike-btn <%= userDisliked ? 'disliked' : '' %>" onclick="handleReaction('<%= postIdStr %>', 'dislike')">
+                            <svg viewBox="0 0 24 24" fill="<%= userDisliked ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"></path>
+                                <path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path>
+                            </svg>
+                            <span class="dislike-count"><%= dislikeCount %></span>
+                        </button>
+                    <% } else { %>
+                        <!-- Guest: show counts, disable buttons -->
+                        <button class="react-btn guest-disabled" title="Log in to vote">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"></path>
+                                <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+                            </svg>
+                            <span><%= likeCount %></span>
+                        </button>
+                        <button class="react-btn guest-disabled" title="Log in to vote">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"></path>
+                                <path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path>
+                            </svg>
+                            <span><%= dislikeCount %></span>
+                        </button>
+                    <% } %>
+
+                    <!-- Stacked voter avatars (right side) -->
+                    <div class="voter-stacks" id="voter-stacks-<%= postIdStr %>">
+                        <% if (likeCount > 0) { %>
+                        <div class="voter-stack" onclick="toggleVoterList('likes-<%= postIdStr %>')" title="See who liked this">
+                            <div class="stacked-avatars">
+                                <% post.likes.slice(0, 3).forEach(function(liker) { %>
+                                    <img src="/users/account/profile-picture/<%= liker._id %>" alt="<%= liker.firstname %>">
+                                <% }); %>
+                            </div>
+                            <% if (likeCount > 3) { %>
+                                <span class="voter-overflow">+<%= likeCount - 3 %> liked</span>
+                            <% } else { %>
+                                <span class="voter-overflow" style="color:var(--accent-lime); opacity:0.7;">liked</span>
+                            <% } %>
+                        </div>
+                        <% } %>
+
+                        <% if (dislikeCount > 0) { %>
+                        <div class="voter-stack" onclick="toggleVoterList('dislikes-<%= postIdStr %>')" title="See who disliked this">
+                            <div class="stacked-avatars">
+                                <% post.dislikes.slice(0, 3).forEach(function(disliker) { %>
+                                    <img src="/users/account/profile-picture/<%= disliker._id %>" alt="<%= disliker.firstname %>" style="border-color:#ff4d4d33;">
+                                <% }); %>
+                            </div>
+                            <% if (dislikeCount > 3) { %>
+                                <span class="voter-overflow">+<%= dislikeCount - 3 %> disliked</span>
+                            <% } else { %>
+                                <span class="voter-overflow" style="color:#ff4d4d; opacity:0.7;">disliked</span>
+                            <% } %>
+                        </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Expandable voter list panels WRAPPER -->
+                <div id="voter-panels-<%= postIdStr %>">
+                    <% if (likeCount > 0) { %>
+                    <div class="voter-list-panel" id="likes-<%= postIdStr %>">
+                        <div class="voter-list-title">👍 &nbsp;<span><%= likeCount %></span> <%= likeCount === 1 ? 'person' : 'people' %> liked this</div>
+                        <% post.likes.forEach(function(liker) { %>
+                        <div class="voter-row">
+                            <img src="/users/account/profile-picture/<%= liker._id %>" alt="<%= liker.firstname %>">
+    <span class="voter-row-name"><%= liker.firstname %> <%= liker.lastname %></span>
+                        </div>
+                        <% }); %>
+                    </div>
+                    <% } %>
+
+                    <% if (dislikeCount > 0) { %>
+                    <div class="voter-list-panel" id="dislikes-<%= postIdStr %>">
+                        <div class="voter-list-title">👎 &nbsp;<span><%= dislikeCount %></span> <%= dislikeCount === 1 ? 'person' : 'people' %> disliked this</div>
+                        <% post.dislikes.forEach(function(disliker) { %>
+                        <div class="voter-row">
+                            <img src="/users/account/profile-picture/<%= disliker._id %>" alt="<%= disliker.firstname %>">
+                            <span class="voter-row-name"><%= disliker.firstname %> <%= disliker.lastname %></span>
+                        </div>
+                        <% }); %>
+                    </div>
+                    <% } %>
+                </div>
+
+            </div> <!-- Closes .post-card -->
+            <% }); %> <!-- Closes posts.forEach -->
+        <% } %> <!-- Closes if(posts.length === 0) -->
+
+    </div><!-- /.community-layout -->
+
+    <script>
+        // ── Character counter ──
+        const textarea = document.getElementById('postContent');
+        const counter  = document.getElementById('charCounter');
+        if (textarea && counter) {
+            textarea.addEventListener('input', () => {
+                const len = textarea.value.length;
+                counter.textContent = `${len} / 2000`;
+                counter.className = 'char-counter';
+                if (len > 1800) counter.classList.add('warn');
+                if (len > 1950) counter.classList.add('danger');
+            });
+        }
+
+        // ── Toggle voter list panel ──
+        function toggleVoterList(panelId) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+
+            const isOpen = panel.classList.contains('open');
+
+            // Close any other open voter panels first
+            document.querySelectorAll('.voter-list-panel.open').forEach(el => {
+                el.classList.remove('open');
+            });
+
+            // Toggle this one
+            if (!isOpen) {
+                panel.classList.add('open');
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // ── Auto-dismiss flash after 4 s ──
+        setTimeout(() => {
+            document.querySelectorAll('.flash-success, .flash-error').forEach(el => {
+                el.style.transition = 'opacity 0.5s ease';
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 500);
+            });
+        }, 4000);
+
+        // ── Handle AJAX Like/Dislike ──
+async function handleReaction(postId, action) {
+    const reactionBar = document.getElementById(`reaction-bar-${postId}`);
+    const activeBtn = reactionBar.querySelector(`.${action}-btn`);
+
+    // Prevent multiple rapid clicks while processing
+    if (activeBtn.disabled) return;
+    activeBtn.disabled = true;
+    activeBtn.style.opacity = '0.5';
+    activeBtn.style.cursor = 'not-allowed';
+
+    try {
+        const response = await fetch(`/community/${postId}/${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (!response.ok) throw new Error('Network response was not ok');
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            const likeBtn = reactionBar.querySelector('.like-btn');
+            const dislikeBtn = reactionBar.querySelector('.dislike-btn');
+            
+            // Update Counts & Visual State
+            likeBtn.querySelector('.like-count').textContent = data.likeCount;
+            dislikeBtn.querySelector('.dislike-count').textContent = data.dislikeCount;
+            
+            likeBtn.classList.toggle('liked', data.userLiked);
+            likeBtn.querySelector('svg').setAttribute('fill', data.userLiked ? 'currentColor' : 'none');
+            
+            dislikeBtn.classList.toggle('disliked', data.userDisliked);
+            dislikeBtn.querySelector('svg').setAttribute('fill', data.userDisliked ? 'currentColor' : 'none');
+
+            // Save state of open dropdowns before re-rendering
+            const likesPanel = document.getElementById(`likes-${postId}`);
+            const dislikesPanel = document.getElementById(`dislikes-${postId}`);
+            const wasLikesOpen = likesPanel && likesPanel.classList.contains('open');
+            const wasDislikesOpen = dislikesPanel && dislikesPanel.classList.contains('open');
+
+            // Rebuild Voter Stacks (Avatars in the bar)
+            const stacksContainer = document.getElementById(`voter-stacks-${postId}`);
+            let stacksHTML = '';
+
+            if (data.likes.length > 0) {
+                stacksHTML += `
+                    <div class="voter-stack" onclick="toggleVoterList('likes-${postId}')" title="See who liked this">
+                        <div class="stacked-avatars">
+                            ${data.likes.slice(0, 3).map(u => `<img src="/users/account/profile-picture/${u._id}" alt="${u.firstname}">`).join('')}
+                        </div>
+                        <span class="voter-overflow" style="${data.likes.length > 3 ? '' : 'color:var(--accent-lime); opacity:0.7;'}">
+                            ${data.likes.length > 3 ? '+' + (data.likes.length - 3) + ' liked' : 'liked'}
+                        </span>
+                    </div>`;
+            }
+            if (data.dislikes.length > 0) {
+                stacksHTML += `
+                    <div class="voter-stack" onclick="toggleVoterList('dislikes-${postId}')" title="See who disliked this">
+                        <div class="stacked-avatars">
+    ${data.dislikes.slice(0, 3).map(u => `<img src="/users/account/profile-picture/${u._id}" alt="${u.firstname}" style="border-color:#ff4d4d33;">`).join('')}
+</div>
+                        <span class="voter-overflow" style="${data.dislikes.length > 3 ? '' : 'color:#ff4d4d; opacity:0.7;'}">
+                            ${data.dislikes.length > 3 ? '+' + (data.dislikes.length - 3) + ' disliked' : 'disliked'}
+                        </span>
+                    </div>`;
+            }
+            stacksContainer.innerHTML = stacksHTML;
+
+            // Rebuild Expanded Panels (The dropdown lists)
+            const panelsContainer = document.getElementById(`voter-panels-${postId}`);
+            let panelsHTML = '';
+
+            if (data.likes.length > 0) {
+                panelsHTML += `
+                    <div class="voter-list-panel ${wasLikesOpen ? 'open' : ''}" id="likes-${postId}">
+                        <div class="voter-list-title">👍 &nbsp;<span>${data.likes.length}</span> ${data.likes.length === 1 ? 'person' : 'people'} liked this</div>
+                        ${data.likes.map(u => `
+                            <div class="voter-row">
+                                <img src="/users/account/profile-picture/${u._id}" alt="${u.firstname}">
+                                <span class="voter-row-name">${u.firstname} ${u.lastname}</span>
+                            </div>
+                        `).join('')}
+                    </div>`;
+            }
+            if (data.dislikes.length > 0) {
+                panelsHTML += `
+                    <div class="voter-list-panel ${wasDislikesOpen ? 'open' : ''}" id="dislikes-${postId}">
+                        <div class="voter-list-title">👎 &nbsp;<span>${data.dislikes.length}</span> ${data.dislikes.length === 1 ? 'person' : 'people'} disliked this</div>
+                        ${data.dislikes.map(u => `
+                            <div class="voter-row">
+                                <img src="/users/account/profile-picture/${u._id}" alt="${u.firstname}">
+                                <span class="voter-row-name">${u.firstname} ${u.lastname}</span>
+                            </div>
+                        `).join('')}
+                    </div>`;
+            }
+            panelsContainer.innerHTML = panelsHTML;
+        }
+    } catch (error) {
+        console.error('Error updating reaction:', error);
+    } finally {
+        // Re-enable the button once the backend response finishes
+        activeBtn.disabled = false;
+        activeBtn.style.opacity = '1';
+        activeBtn.style.cursor = 'pointer';
+    }
+}
+    </script>
+
+
+
+</body>
+</html>

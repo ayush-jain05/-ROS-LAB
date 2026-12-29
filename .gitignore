@@ -1,0 +1,15 @@
+node_modules/
+venv/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+.agent/
+.agents/
+.gemini/
+.gsd/
+
+.postman/
+postman/
